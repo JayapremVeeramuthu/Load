@@ -1,0 +1,15 @@
+{
+  "working": true,
+  "workingName": "Bugzx",
+  "workingOn": "Login and Verify",
+  "screens": [
+    "D01 - Driver Splash",
+    "D02 - Language Select",
+    "D03 - Walkthrough",
+    "D04 - Phone Number",
+    "D05 - OTP Verify"
+  ],
+  "ownedPath": "lib/features/driver/",
+  "entrypoint": "lib/main_driver.dart",
+  "note": "Check for a workingFlag file before reading or modifying another teammate's folder or files."
+}

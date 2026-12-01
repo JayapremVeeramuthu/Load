@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:loadlink/features/profile/presentation/pages/profile_setup_page.dart';
+import 'package:loadlink/features/customer/presentation/pages/profile_setup_page.dart';
 class LanguagePage extends StatefulWidget {
   const LanguagePage({super.key});
 

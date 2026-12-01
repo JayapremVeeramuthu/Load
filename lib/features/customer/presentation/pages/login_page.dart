@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:loadlink/features/language/presentation/pages/language_page.dart';
+import 'package:loadlink/features/customer/presentation/pages/language_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
