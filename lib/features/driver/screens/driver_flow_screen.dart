@@ -1046,7 +1046,7 @@ class _DriverAppScreenState extends State<DriverAppScreen> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'FreightGo Driver',
+      title: 'LoadLink Driver',
       debugShowCheckedModeBanner: false,
       theme: DriverTheme.light,
       initialRoute: widget.initialRoute,

@@ -47,7 +47,7 @@ void main() {
         textScale: 1.4,
         child: const D01DriverSplashScreen(autoAdvance: false),
       );
-      expect(find.text('FreightGo Driver'), findsOneWidget);
+      expect(find.text('LoadLink Driver'), findsOneWidget);
       expect(find.text('Ready for dispatch'), findsOneWidget);
       expect(find.text('100%'), findsOneWidget);
       expect(tester.takeException(), isNull);

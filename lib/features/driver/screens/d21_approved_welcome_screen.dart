@@ -42,7 +42,7 @@ class D21ApprovedWelcomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'You are now an official FreightGo Driver Partner. Your commercial vehicle KA 01 AK 4829 is cleared for instant load dispatch.',
+              'You are now an official LoadLink Driver Partner. Your commercial vehicle KA 01 AK 4829 is cleared for instant load dispatch.',
               style: DriverTypography.bodyMd(),
             ),
             const SizedBox(height: DriverSpacing.md),

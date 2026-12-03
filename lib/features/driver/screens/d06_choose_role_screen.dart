@@ -187,7 +187,7 @@ class _D06ChooseRoleScreenState extends State<D06ChooseRoleScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Secured with FreightGo High-Assurance Carrier Identity',
+                  'Secured with LoadLink High-Assurance Carrier Identity',
                   textAlign: TextAlign.center,
                   style: DriverTypography.labelSm(),
                 ),

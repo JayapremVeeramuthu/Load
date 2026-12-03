@@ -68,7 +68,7 @@ class D18AgreementFeeScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
                                 Text(
-                                  'FreightGo Master Agreement',
+                                  'LoadLink Master Agreement',
                                   style: DriverTypography.headlineSm(),
                                 ),
                                 Text(
@@ -199,7 +199,7 @@ class D18AgreementFeeScreen extends StatelessWidget {
                   activeColor: DriverColors.primaryContainer,
                   onChanged: (v) => controller.setAgreementAccepted(v ?? false),
                   title: Text(
-                    'I have read, understood, and accept all clauses in the FreightGo Master Transport Agreement.',
+                    'I have read, understood, and accept all clauses in the LoadLink Master Transport Agreement.',
                     style: DriverTypography.labelMd(),
                   ),
                 ),

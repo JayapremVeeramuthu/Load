@@ -102,7 +102,7 @@ class _D01DriverSplashScreenState extends State<D01DriverSplashScreen> {
                   const DriverSplashLogoBadge(size: 112),
                   const SizedBox(height: DriverSpacing.lg),
                   Text(
-                    'FreightGo Driver',
+                    'LoadLink Driver',
                     textAlign: TextAlign.center,
                     style: DriverTypography.displayLgMobile(
                       color: DriverColors.slateOnSurface,

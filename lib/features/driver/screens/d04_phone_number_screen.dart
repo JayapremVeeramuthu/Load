@@ -39,7 +39,7 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
       ..onTap = () => _showInfoSheet(
         title: 'Terms of Service',
         body:
-            'FreightGo Driver Portal access is reserved for registered fleet '
+            'LoadLink Driver Portal access is reserved for registered fleet '
             'partners and commercial drivers. By continuing, you agree to '
             'follow route manifest guidelines and safety checks.',
       );

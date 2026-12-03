@@ -359,7 +359,7 @@ class _D11AadhaarPanScreenState extends State<D11AadhaarPanScreen> {
                   activeColor: DriverColors.primaryContainer,
                   onChanged: (v) => c.toggleAadhaarConsent(v ?? true),
                   title: Text(
-                    'I authorize FreightGo to verify my Aadhaar credentials via UIDAI DigiLocker gateway in compliance with the IT Act 2000.',
+                    'I authorize LoadLink to verify my Aadhaar credentials via UIDAI DigiLocker gateway in compliance with the IT Act 2000.',
                     style: DriverTypography.labelMd(),
                   ),
                 ),

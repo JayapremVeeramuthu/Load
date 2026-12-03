@@ -46,7 +46,7 @@ void main() {
 
   group('All 49 Stitch Driver Screens Render Zero-Overflow @320x568x1.4', () {
     final Map<String, String> routeExpectedTexts = <String, String>{
-      DriverFlowRoutes.splash: 'FreightGo Driver',
+      DriverFlowRoutes.splash: 'LoadLink Driver',
       DriverFlowRoutes.language: 'Continue',
       DriverFlowRoutes.walkthrough: 'Earn per trip, on your schedule',
       DriverFlowRoutes.login: 'Send OTP',
