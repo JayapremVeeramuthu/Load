@@ -2,8 +2,10 @@
 class AppRoutes {
   AppRoutes._();
 
-  static const String customerLogin = '/customer/login';
+  static const String customerSplash = '/customer/splash';
   static const String customerLanguage = '/customer/language';
+  static const String customerLogin = '/customer/login';
+  static const String customerOtpVerify = '/customer/otp-verify';
   static const String customerProfileSetup = '/customer/profile-setup';
 
   static const String driverSplash = '/driver/splash';
