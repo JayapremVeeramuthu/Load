@@ -1,15 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../theme/driver_theme.dart';
+import 'driver_theme.dart';
 
-/// Overflow-safe scrollable scaffold for Driver screens.
-///
-/// Guarantees that:
-/// - Short screens, landscape mode, large text scaling, and open keyboards
-///   scroll smoothly without RenderFlex overflow.
-/// - Tall screens still stretch to full viewport height via [ConstrainedBox]
-///   so bottom CTAs stay anchored cleanly.
-/// - Wide tablet/desktop screens cap content width at 480dp.
+/// Overflow-safe responsive scaffold matching Stitch mobile viewports (390dp / 780px@2x)
+/// while gracefully adapting to narrow 320dp screens, keyboards, and tablets.
 class DriverResponsiveScrollScaffold extends StatelessWidget {
   const DriverResponsiveScrollScaffold({
     super.key,
@@ -19,16 +13,51 @@ class DriverResponsiveScrollScaffold extends StatelessWidget {
       horizontal: DriverSpacing.md,
       vertical: DriverSpacing.md,
     ),
+    this.appBar,
+    this.bottomNavigationBar,
+    this.stickyBottomBar,
   });
 
   final Widget Function(BuildContext context, BoxConstraints viewport) builder;
   final Color backgroundColor;
   final EdgeInsetsGeometry padding;
+  final PreferredSizeWidget? appBar;
+  final Widget? bottomNavigationBar;
+  final Widget? stickyBottomBar;
 
   @override
   Widget build(BuildContext context) {
+    final PreferredSizeWidget? resolvedAppBar = appBar == null
+        ? null
+        : PreferredSize(
+            preferredSize: Size.fromHeight(appBar!.preferredSize.height + 8),
+            child: Container(
+              color: backgroundColor,
+              child: SafeArea(
+                bottom: false,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        DriverSpacing.md,
+                        DriverSpacing.sm,
+                        DriverSpacing.md,
+                        0,
+                      ),
+                      child: appBar,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+
     return Scaffold(
       backgroundColor: backgroundColor,
+      appBar: resolvedAppBar,
+      bottomNavigationBar: bottomNavigationBar ?? stickyBottomBar,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -39,7 +68,7 @@ class DriverResponsiveScrollScaffold extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.topCenter,
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 480),
+                    constraints: const BoxConstraints(maxWidth: 440),
                     child: Padding(
                       padding: padding,
                       child: builder(context, constraints),
@@ -61,9 +90,10 @@ class DriverStatusPill extends StatelessWidget {
   const DriverStatusPill({
     super.key,
     required this.label,
-    this.dotColor = DriverColors.onTertiaryContainer,
+    required this.dotColor,
     this.backgroundColor = DriverColors.surfaceContainerLowest,
     this.textColor = DriverColors.onSurfaceVariant,
+    this.borderColor,
     this.showShadow = true,
   });
 
@@ -71,6 +101,7 @@ class DriverStatusPill extends StatelessWidget {
   final Color dotColor;
   final Color backgroundColor;
   final Color textColor;
+  final Color? borderColor;
   final bool showShadow;
 
   @override
@@ -80,12 +111,13 @@ class DriverStatusPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(9999),
+        border: borderColor == null ? null : Border.all(color: borderColor!),
         boxShadow: showShadow
             ? <BoxShadow>[
                 BoxShadow(
-                  color: DriverColors.primary.withValues(alpha: 0.06),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
+                  color: DriverColors.onSurface.withValues(alpha: 0.05),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
                 ),
               ]
             : null,
@@ -96,10 +128,7 @@ class DriverStatusPill extends StatelessWidget {
           Container(
             width: 8,
             height: 8,
-            decoration: BoxDecoration(
-              color: dotColor,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
           ),
           const SizedBox(width: 8),
           Flexible(
@@ -107,10 +136,9 @@ class DriverStatusPill extends StatelessWidget {
               label.toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: DriverTypography.labelSm.copyWith(
+              style: DriverTypography.labelSm(
                 color: textColor,
-                letterSpacing: 0.7,
-              ),
+              ).copyWith(letterSpacing: 0.7),
             ),
           ),
         ],
@@ -119,26 +147,28 @@ class DriverStatusPill extends StatelessWidget {
   }
 }
 
-/// Primary Safety Amber CTA button with minimum 56dp cab-glove touch target.
-class DriverPrimaryButton extends StatelessWidget {
-  const DriverPrimaryButton({
+/// Full-width 56dp-tall primary CTA button (Amber on D02/D03, Purple on D04/D05).
+class DriverActionButton extends StatelessWidget {
+  const DriverActionButton({
     super.key,
     required this.label,
     required this.onPressed,
+    this.backgroundColor = DriverColors.primaryContainer,
+    this.foregroundColor = DriverColors.onPrimary,
     this.trailingIcon = Icons.arrow_forward_rounded,
     this.isLoading = false,
     this.loadingLabel = 'Please wait...',
-    this.backgroundColor = DriverColors.secondaryContainer,
-    this.foregroundColor = DriverColors.onSecondaryFixed,
+    this.disabledOpacity = 0.4,
   });
 
   final String label;
   final VoidCallback? onPressed;
+  final Color backgroundColor;
+  final Color foregroundColor;
   final IconData? trailingIcon;
   final bool isLoading;
   final String loadingLabel;
-  final Color backgroundColor;
-  final Color foregroundColor;
+  final double disabledOpacity;
 
   @override
   Widget build(BuildContext context) {
@@ -146,15 +176,15 @@ class DriverPrimaryButton extends StatelessWidget {
 
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 160),
-      opacity: enabled || isLoading ? 1.0 : 0.5,
+      opacity: enabled || isLoading ? 1.0 : disabledOpacity,
       child: Material(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(DriverSpacing.radiusLg),
-        elevation: enabled ? 2 : 0,
-        shadowColor: DriverColors.primary.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(DriverSpacing.radiusXl),
+        elevation: enabled ? 3 : 0,
+        shadowColor: DriverColors.primary.withValues(alpha: 0.20),
         child: InkWell(
           onTap: enabled ? onPressed : null,
-          borderRadius: BorderRadius.circular(DriverSpacing.radiusLg),
+          borderRadius: BorderRadius.circular(DriverSpacing.radiusXl),
           child: ConstrainedBox(
             constraints: const BoxConstraints(
               minHeight: DriverSpacing.minTouchHeight,
@@ -185,19 +215,14 @@ class DriverPrimaryButton extends StatelessWidget {
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: DriverTypography.labelLg.copyWith(
+                      style: DriverTypography.labelLg(
                         color: foregroundColor,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      ).copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
                   if (!isLoading && trailingIcon != null) ...<Widget>[
                     const SizedBox(width: 8),
-                    Icon(
-                      trailingIcon,
-                      size: 20,
-                      color: foregroundColor,
-                    ),
+                    Icon(trailingIcon, size: 20, color: foregroundColor),
                   ],
                 ],
               ),
@@ -209,13 +234,9 @@ class DriverPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Inline dismissible error banner for backend validation/network responses.
+/// Inline validation / error banner matching Stitch error tokens.
 class DriverErrorBanner extends StatelessWidget {
-  const DriverErrorBanner({
-    super.key,
-    required this.message,
-    this.onDismiss,
-  });
+  const DriverErrorBanner({super.key, required this.message, this.onDismiss});
 
   final String message;
   final VoidCallback? onDismiss;
@@ -227,10 +248,8 @@ class DriverErrorBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: DriverColors.errorContainer,
-        borderRadius: BorderRadius.circular(DriverSpacing.radiusXl),
-        border: Border.all(
-          color: DriverColors.error.withValues(alpha: 0.25),
-        ),
+        borderRadius: BorderRadius.circular(DriverSpacing.radiusCard),
+        border: Border.all(color: DriverColors.error.withValues(alpha: 0.25)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,7 +266,7 @@ class DriverErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: DriverTypography.labelMd.copyWith(
+              style: DriverTypography.labelMd(
                 color: DriverColors.onErrorContainer,
               ),
             ),
@@ -273,7 +292,8 @@ class DriverErrorBanner extends StatelessWidget {
   }
 }
 
-/// Splash brand emblem copied directly from Stitch D01 SVG proportions.
+/// Exact Stitch D01 logo badge: #0B3954 container, top-right #FEA619 badge,
+/// white cargo box, #FE932C cab, #500088 wheels and window.
 class DriverSplashLogoBadge extends StatelessWidget {
   const DriverSplashLogoBadge({super.key, this.size = 112});
 
@@ -292,11 +312,11 @@ class DriverSplashLogoBadge extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: DriverColors.primaryContainer,
-              borderRadius: BorderRadius.circular(DriverSpacing.radiusXl),
+              color: DriverColors.navyContainer,
+              borderRadius: BorderRadius.circular(DriverSpacing.radiusCard),
               boxShadow: <BoxShadow>[
                 BoxShadow(
-                  color: DriverColors.primary.withValues(alpha: 0.20),
+                  color: DriverColors.navyPrimary.withValues(alpha: 0.20),
                   blurRadius: 24,
                   offset: const Offset(0, 10),
                 ),
@@ -306,9 +326,7 @@ class DriverSplashLogoBadge extends StatelessWidget {
               child: SizedBox(
                 width: size * 0.58,
                 height: size * 0.58,
-                child: CustomPaint(
-                  painter: _SplashTruckPainter(),
-                ),
+                child: CustomPaint(painter: _StitchSplashTruckPainter()),
               ),
             ),
           ),
@@ -316,10 +334,10 @@ class DriverSplashLogoBadge extends StatelessWidget {
             top: 0,
             right: 0,
             child: Container(
-              width: 22,
-              height: 22,
+              width: 20,
+              height: 20,
               decoration: BoxDecoration(
-                color: DriverColors.secondaryContainer,
+                color: DriverColors.secondaryAmber,
                 shape: BoxShape.circle,
                 boxShadow: <BoxShadow>[
                   BoxShadow(
@@ -334,7 +352,7 @@ class DriverSplashLogoBadge extends StatelessWidget {
                   width: 8,
                   height: 8,
                   decoration: const BoxDecoration(
-                    color: DriverColors.primaryContainer,
+                    color: DriverColors.navyContainer,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -347,24 +365,21 @@ class DriverSplashLogoBadge extends StatelessWidget {
   }
 }
 
-class _SplashTruckPainter extends CustomPainter {
+class _StitchSplashTruckPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final sx = size.width / 64;
     final sy = size.height / 64;
 
-    // Cargo body
-    final cargoPaint = Paint()..color = Colors.white.withValues(alpha: 0.96);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(6 * sx, 16 * sy, 34 * sx, 24 * sy),
         Radius.circular(3 * sx),
       ),
-      cargoPaint,
+      Paint()..color = Colors.white.withValues(alpha: 0.96),
     );
 
-    // Cab
-    final amberPaint = Paint()..color = DriverColors.secondaryContainer;
+    final amberPaint = Paint()..color = DriverColors.secondaryOrange;
     final cabPath = Path()
       ..moveTo(40 * sx, 22 * sy)
       ..lineTo(50.5 * sx, 22 * sy)
@@ -375,8 +390,7 @@ class _SplashTruckPainter extends CustomPainter {
       ..close();
     canvas.drawPath(cabPath, amberPaint);
 
-    // Cab window
-    final windowPaint = Paint()..color = DriverColors.primary;
+    final purplePaint = Paint()..color = DriverColors.primary;
     final winPath = Path()
       ..moveTo(43 * sx, 25 * sy)
       ..lineTo(49.5 * sx, 25 * sy)
@@ -384,9 +398,8 @@ class _SplashTruckPainter extends CustomPainter {
       ..lineTo(53.8 * sx, 31 * sy)
       ..lineTo(43 * sx, 31 * sy)
       ..close();
-    canvas.drawPath(winPath, windowPaint);
+    canvas.drawPath(winPath, purplePaint);
 
-    // Accent bars on cargo box
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(10 * sx, 21 * sy, 16 * sx, 3 * sy),
@@ -399,15 +412,12 @@ class _SplashTruckPainter extends CustomPainter {
         Rect.fromLTWH(10 * sx, 27 * sy, 10 * sx, 2.5 * sy),
         Radius.circular(1.25 * sx),
       ),
-      Paint()..color = DriverColors.primary.withValues(alpha: 0.16),
+      Paint()..color = Colors.white.withValues(alpha: 0.50),
     );
 
-    // Wheels
-    final rimPaint = Paint()..color = DriverColors.primary;
-    final hubPaint = Paint()..color = DriverColors.secondaryContainer;
     for (final cx in <double>[17 * sx, 49 * sx]) {
-      canvas.drawCircle(Offset(cx, 43 * sy), 5 * sx, rimPaint);
-      canvas.drawCircle(Offset(cx, 43 * sy), 2.2 * sx, hubPaint);
+      canvas.drawCircle(Offset(cx, 43 * sy), 5 * sx, purplePaint);
+      canvas.drawCircle(Offset(cx, 43 * sy), 2.2 * sx, amberPaint);
     }
   }
 
@@ -415,32 +425,48 @@ class _SplashTruckPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Vector logistics illustration backdrop for D03 Walkthrough & D04 Login banner
-/// so visuals look faithful to Stitch even completely offline.
-class DriverFleetHeroArtwork extends StatelessWidget {
-  const DriverFleetHeroArtwork({
+/// Renders Stitch's network artwork when online and falls back seamlessly to a
+/// crisp custom logistics illustration offline or in headless widget tests.
+class DriverStitchNetworkArtwork extends StatelessWidget {
+  const DriverStitchNetworkArtwork({
     super.key,
+    this.imageUrl,
     this.isBanner = false,
     this.slideIndex = 0,
   });
 
+  final String? imageUrl;
   final bool isBanner;
   final int slideIndex;
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _FleetHeroPainter(
+    final fallback = CustomPaint(
+      painter: _DriverVectorFallbackPainter(
         isBanner: isBanner,
         slideIndex: slideIndex,
       ),
       child: const SizedBox.expand(),
     );
+
+    if (imageUrl == null || imageUrl!.isEmpty) {
+      return fallback;
+    }
+
+    return Image.network(
+      imageUrl!,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return fallback;
+      },
+      errorBuilder: (context, error, stackTrace) => fallback,
+    );
   }
 }
 
-class _FleetHeroPainter extends CustomPainter {
-  _FleetHeroPainter({
+class _DriverVectorFallbackPainter extends CustomPainter {
+  _DriverVectorFallbackPainter({
     required this.isBanner,
     required this.slideIndex,
   });
@@ -452,25 +478,12 @@ class _FleetHeroPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final skyColors = isBanner
-        ? const <Color>[
-            Color(0xFF1F4568),
-            Color(0xFF0B3954),
-            Color(0xFF002337),
-          ]
+        ? const <Color>[Color(0xFF803ABD), Color(0xFF500088)]
         : slideIndex == 1
-        ? const <Color>[
-            Color(0xFFDCECFB),
-            Color(0xFFF2F6FA),
-          ]
+        ? const <Color>[Color(0xFFE8EEFF), Color(0xFFF8F9FF)]
         : slideIndex == 2
-        ? const <Color>[
-            Color(0xFFE1F5EE),
-            Color(0xFFF5FAF8),
-          ]
-        : const <Color>[
-            Color(0xFFD9E9F7),
-            Color(0xFFF4F7FA),
-          ];
+        ? const <Color>[Color(0xFFE3F7EE), Color(0xFFF6FBF8)]
+        : const <Color>[Color(0xFFE2EBF6), Color(0xFFF4F7FB)];
 
     canvas.drawRect(
       rect,
@@ -482,52 +495,42 @@ class _FleetHeroPainter extends CustomPainter {
         ).createShader(rect),
     );
 
-    // Subtle skyline blocks
-    final cityPaint = Paint()
-      ..color = isBanner
-          ? Colors.white.withValues(alpha: 0.08)
-          : DriverColors.primary.withValues(alpha: 0.07);
     final w = size.width;
     final h = size.height;
-    canvas.drawRect(Rect.fromLTWH(w * 0.06, h * 0.16, w * 0.11, h * 0.50), cityPaint);
-    canvas.drawRect(Rect.fromLTWH(w * 0.19, h * 0.24, w * 0.09, h * 0.42), cityPaint);
-    canvas.drawRect(Rect.fromLTWH(w * 0.72, h * 0.18, w * 0.12, h * 0.48), cityPaint);
-    canvas.drawRect(Rect.fromLTWH(w * 0.86, h * 0.28, w * 0.08, h * 0.38), cityPaint);
+    final cityPaint = Paint()
+      ..color = isBanner
+          ? Colors.white.withValues(alpha: 0.10)
+          : DriverColors.navyContainer.withValues(alpha: 0.08);
+    canvas.drawRect(
+      Rect.fromLTWH(w * 0.06, h * 0.18, w * 0.11, h * 0.48),
+      cityPaint,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(w * 0.74, h * 0.16, w * 0.13, h * 0.50),
+      cityPaint,
+    );
 
-    // Warm sun / hub glow
     canvas.drawCircle(
       Offset(w * 0.80, h * 0.24),
       h * 0.16,
-      Paint()..color = DriverColors.secondaryContainer.withValues(alpha: isBanner ? 0.24 : 0.22),
+      Paint()
+        ..color = DriverColors.secondaryAmber.withValues(
+          alpha: isBanner ? 0.26 : 0.24,
+        ),
     );
 
-    // Road band
     final roadTop = h * 0.64;
     canvas.drawRect(
       Rect.fromLTWH(0, roadTop, w, h - roadTop),
       Paint()
-        ..color = isBanner
-            ? const Color(0xFF001827)
-            : const Color(0xFF283A4B),
+        ..color = isBanner ? const Color(0xFF2D0050) : const Color(0xFF283A4B),
     );
-    final dashPaint = Paint()
-      ..color = DriverColors.secondaryContainer.withValues(alpha: 0.65)
-      ..strokeWidth = 2.5;
-    for (double x = 16; x < w; x += 34) {
-      canvas.drawLine(
-        Offset(x, roadTop + (h - roadTop) * 0.48),
-        Offset(x + 18, roadTop + (h - roadTop) * 0.48),
-        dashPaint,
-      );
-    }
 
-    // Delivery truck silhouette
-    final truckW = (w * 0.56).clamp(150.0, 240.0);
-    final truckH = truckW * 0.46;
-    final truckLeft = isBanner ? w * 0.40 : w * 0.14;
+    final truckW = (w * 0.54).clamp(140.0, 230.0);
+    final truckH = truckW * 0.45;
+    final truckLeft = isBanner ? w * 0.42 : w * 0.16;
     final truckTop = roadTop - truckH + 10;
 
-    // Cargo box
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(truckLeft, truckTop, truckW * 0.66, truckH * 0.78),
@@ -535,33 +538,7 @@ class _FleetHeroPainter extends CustomPainter {
       ),
       Paint()..color = Colors.white,
     );
-    // Brand stripe on cargo
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          truckLeft + truckW * 0.06,
-          truckTop + truckH * 0.18,
-          truckW * 0.36,
-          truckH * 0.12,
-        ),
-        const Radius.circular(3),
-      ),
-      Paint()..color = DriverColors.primaryContainer,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          truckLeft + truckW * 0.06,
-          truckTop + truckH * 0.35,
-          truckW * 0.24,
-          truckH * 0.08,
-        ),
-        const Radius.circular(3),
-      ),
-      Paint()..color = DriverColors.secondaryContainer,
-    );
 
-    // Cab
     final cabLeft = truckLeft + truckW * 0.68;
     final cabTop = truckTop + truckH * 0.18;
     final cabPath = Path()
@@ -573,22 +550,12 @@ class _FleetHeroPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       cabPath,
-      Paint()..color = DriverColors.primaryContainer,
+      Paint()
+        ..color = isBanner
+            ? DriverColors.primaryContainer
+            : DriverColors.navyContainer,
     );
 
-    // Windshield
-    final windPath = Path()
-      ..moveTo(cabLeft + truckW * 0.05, cabTop + truckH * 0.07)
-      ..lineTo(cabLeft + truckW * 0.18, cabTop + truckH * 0.07)
-      ..lineTo(cabLeft + truckW * 0.24, cabTop + truckH * 0.29)
-      ..lineTo(cabLeft + truckW * 0.05, cabTop + truckH * 0.29)
-      ..close();
-    canvas.drawPath(
-      windPath,
-      Paint()..color = DriverColors.primaryFixed,
-    );
-
-    // Wheels
     final wheelY = truckTop + truckH * 0.80;
     for (final wx in <double>[
       truckLeft + truckW * 0.18,
@@ -603,13 +570,13 @@ class _FleetHeroPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(wx, wheelY),
         truckH * 0.06,
-        Paint()..color = DriverColors.surfaceContainerHigh,
+        Paint()..color = DriverColors.secondaryOrange,
       );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _FleetHeroPainter oldDelegate) {
+  bool shouldRepaint(covariant _DriverVectorFallbackPainter oldDelegate) {
     return oldDelegate.isBanner != isBanner ||
         oldDelegate.slideIndex != slideIndex;
   }

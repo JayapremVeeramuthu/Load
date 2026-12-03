@@ -1,36 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../theme/driver_theme.dart';
+import '../fixtures/driver_auth_fixtures.dart';
+import '../models/driver_auth_models.dart';
 import '../widgets/driver_components.dart';
+import '../widgets/driver_theme.dart';
 
-class _WalkthroughSlide {
-  const _WalkthroughSlide({
-    required this.headline,
-    required this.subtitle,
-    required this.metricLabel,
-    required this.metricValue,
-    required this.badgeLabel,
-    required this.metricIcon,
-    required this.badgeIcon,
-  });
-
-  final String headline;
-  final String subtitle;
-  final String metricLabel;
-  final String metricValue;
-  final String badgeLabel;
-  final IconData metricIcon;
-  final IconData badgeIcon;
-}
-
-/// D03 - Driver Onboarding Walkthrough Screen (copied from Stitch D03 design).
+/// D03 - Walkthrough Screen (Stitch ID: c74337eb8f0448a3b85c280e116b283c).
 class D03WalkthroughScreen extends StatefulWidget {
   const D03WalkthroughScreen({
     super.key,
+    this.slides = DriverAuthFixtures.walkthroughSlides,
     this.onFinished,
     this.onSkip,
   });
 
+  final List<DriverWalkthroughSlide> slides;
   final VoidCallback? onFinished;
   final VoidCallback? onSkip;
 
@@ -39,45 +23,11 @@ class D03WalkthroughScreen extends StatefulWidget {
 }
 
 class _D03WalkthroughScreenState extends State<D03WalkthroughScreen> {
-  static const List<_WalkthroughSlide> _slides = <_WalkthroughSlide>[
-    _WalkthroughSlide(
-      headline: 'Earn per trip, on your schedule',
-      subtitle: 'Accept nearby city & regional loads with transparent payouts.',
-      metricLabel: 'Trip #408',
-      metricValue: r'+$145.00',
-      badgeLabel: 'Instant Pay',
-      metricIcon: Icons.payments_rounded,
-      badgeIcon: Icons.verified_rounded,
-    ),
-    _WalkthroughSlide(
-      headline: 'Smart routes built for cargo',
-      subtitle:
-          'Turn-by-turn commercial navigation with live dock and gate alerts.',
-      metricLabel: 'Hub ETA',
-      metricValue: '18 mins',
-      badgeLabel: 'Live GPS',
-      metricIcon: Icons.route_rounded,
-      badgeIcon: Icons.my_location_rounded,
-    ),
-    _WalkthroughSlide(
-      headline: 'Fast POD & verified payouts',
-      subtitle:
-          'Capture proof of delivery in seconds and settle directly to your bank.',
-      metricLabel: 'Settlement',
-      metricValue: 'Same Day',
-      badgeLabel: 'POD Ready',
-      metricIcon: Icons.task_alt_rounded,
-      badgeIcon: Icons.account_balance_rounded,
-    ),
-  ];
-
   int _currentIndex = 0;
 
   void _next() {
-    if (_currentIndex < _slides.length - 1) {
-      setState(() {
-        _currentIndex++;
-      });
+    if (_currentIndex < widget.slides.length - 1) {
+      setState(() => _currentIndex++);
     } else {
       widget.onFinished?.call();
     }
@@ -85,18 +35,17 @@ class _D03WalkthroughScreenState extends State<D03WalkthroughScreen> {
 
   void _previous() {
     if (_currentIndex > 0) {
-      setState(() {
-        _currentIndex--;
-      });
+      setState(() => _currentIndex--);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final slide = _slides[_currentIndex];
-    final isLast = _currentIndex == _slides.length - 1;
+    final slide = widget.slides[_currentIndex];
+    final isLast = _currentIndex == widget.slides.length - 1;
 
     return DriverResponsiveScrollScaffold(
+      backgroundColor: DriverColors.slateSurface,
       padding: const EdgeInsets.fromLTRB(
         DriverSpacing.md,
         DriverSpacing.sm,
@@ -117,9 +66,9 @@ class _D03WalkthroughScreenState extends State<D03WalkthroughScreen> {
                     const Flexible(
                       child: DriverStatusPill(
                         label: 'Driver Onboarding',
-                        dotColor: DriverColors.primary,
-                        backgroundColor: DriverColors.surfaceContainerLow,
-                        textColor: DriverColors.primary,
+                        dotColor: DriverColors.navyPrimary,
+                        backgroundColor: DriverColors.slateContainerLow,
+                        textColor: DriverColors.navyPrimary,
                         showShadow: false,
                       ),
                     ),
@@ -127,19 +76,22 @@ class _D03WalkthroughScreenState extends State<D03WalkthroughScreen> {
                     TextButton(
                       onPressed: widget.onSkip ?? widget.onFinished,
                       style: TextButton.styleFrom(
-                        minimumSize: const Size(64, DriverSpacing.minTouchHeight),
+                        minimumSize: const Size(
+                          64,
+                          DriverSpacing.minTouchHeight,
+                        ),
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        foregroundColor: DriverColors.onSurfaceVariant,
+                        foregroundColor: DriverColors.slateOnSurfaceVariant,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(
-                            DriverSpacing.radiusLg,
+                            DriverSpacing.radiusXl,
                           ),
                         ),
                       ),
                       child: Text(
                         'Skip',
-                        style: DriverTypography.labelLg.copyWith(
-                          color: DriverColors.onSurfaceVariant,
+                        style: DriverTypography.labelLg(
+                          color: DriverColors.slateOnSurfaceVariant,
                         ),
                       ),
                     ),
@@ -159,14 +111,14 @@ class _D03WalkthroughScreenState extends State<D03WalkthroughScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(DriverSpacing.md),
                     decoration: BoxDecoration(
-                      color: DriverColors.surfaceContainerLow,
+                      color: DriverColors.slateContainerLow,
                       borderRadius: BorderRadius.circular(
-                        DriverSpacing.radiusXl,
+                        DriverSpacing.radiusCard,
                       ),
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(
-                        DriverSpacing.radiusXl,
+                        DriverSpacing.radiusCard,
                       ),
                       child: SizedBox(
                         height: 256,
@@ -174,7 +126,10 @@ class _D03WalkthroughScreenState extends State<D03WalkthroughScreen> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: <Widget>[
-                            DriverFleetHeroArtwork(slideIndex: _currentIndex),
+                            DriverStitchNetworkArtwork(
+                              imageUrl: slide.imageUrl,
+                              slideIndex: _currentIndex,
+                            ),
                             Positioned(
                               left: 12,
                               right: 12,
@@ -194,7 +149,7 @@ class _D03WalkthroughScreenState extends State<D03WalkthroughScreen> {
                                       color: DriverColors.surfaceContainerLowest
                                           .withValues(alpha: 0.96),
                                       borderRadius: BorderRadius.circular(
-                                        DriverSpacing.radiusXl,
+                                        DriverSpacing.radiusCard,
                                       ),
                                       boxShadow: <BoxShadow>[
                                         BoxShadow(
@@ -215,35 +170,48 @@ class _D03WalkthroughScreenState extends State<D03WalkthroughScreen> {
                                           decoration: BoxDecoration(
                                             color: DriverColors.secondaryFixed,
                                             borderRadius: BorderRadius.circular(
-                                              DriverSpacing.radiusLg,
+                                              DriverSpacing.radiusXl,
                                             ),
                                           ),
                                           child: Icon(
                                             slide.metricIcon,
                                             size: 18,
-                                            color: DriverColors.onSecondaryFixed,
+                                            color:
+                                                DriverColors.onSecondaryFixed,
                                           ),
                                         ),
                                         const SizedBox(width: 8),
-                                        Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: <Widget>[
-                                            Text(
-                                              slide.metricLabel,
-                                              style: DriverTypography.labelSm,
-                                            ),
-                                            Text(
-                                              slide.metricValue,
-                                              style: DriverTypography.headlineSm
-                                                  .copyWith(
-                                                color: DriverColors.primary,
-                                                fontFeatures: DriverTypography
-                                                    .tabularFigures,
+                                        Flexible(
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: <Widget>[
+                                              Text(
+                                                slide.metricLabel,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: DriverTypography.labelSm(
+                                                  color: DriverColors
+                                                      .slateOnSurfaceVariant,
+                                                ),
                                               ),
-                                            ),
-                                          ],
+                                              Text(
+                                                slide.metricValue,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style:
+                                                    DriverTypography.headlineSm(
+                                                      color: DriverColors
+                                                          .navyPrimary,
+                                                    ).copyWith(
+                                                      fontFeatures:
+                                                          DriverTypography
+                                                              .tabularFigures,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -275,11 +243,15 @@ class _D03WalkthroughScreenState extends State<D03WalkthroughScreen> {
                                           color: DriverColors.onTertiaryFixed,
                                         ),
                                         const SizedBox(width: 6),
-                                        Text(
-                                          slide.badgeLabel,
-                                          style: DriverTypography.labelSm
-                                              .copyWith(
-                                            color: DriverColors.onTertiaryFixed,
+                                        Flexible(
+                                          child: Text(
+                                            slide.badgeLabel,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: DriverTypography.labelSm(
+                                              color:
+                                                  DriverColors.onTertiaryFixed,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -303,12 +275,16 @@ class _D03WalkthroughScreenState extends State<D03WalkthroughScreen> {
                     children: <Widget>[
                       Text(
                         slide.headline,
-                        style: DriverTypography.displayLgMobile,
+                        style: DriverTypography.displayLgMobile(
+                          color: DriverColors.slateOnSurface,
+                        ),
                       ),
                       const SizedBox(height: DriverSpacing.sm),
                       Text(
                         slide.subtitle,
-                        style: DriverTypography.bodyMd,
+                        style: DriverTypography.bodyMd(
+                          color: DriverColors.slateOnSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -322,7 +298,9 @@ class _D03WalkthroughScreenState extends State<D03WalkthroughScreen> {
                 children: <Widget>[
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: List<Widget>.generate(_slides.length, (idx) {
+                    children: List<Widget>.generate(widget.slides.length, (
+                      idx,
+                    ) {
                       final active = idx == _currentIndex;
                       return GestureDetector(
                         onTap: () => setState(() => _currentIndex = idx),
@@ -333,8 +311,8 @@ class _D03WalkthroughScreenState extends State<D03WalkthroughScreen> {
                           height: 8,
                           decoration: BoxDecoration(
                             color: active
-                                ? DriverColors.primary
-                                : DriverColors.surfaceContainerHighest,
+                                ? DriverColors.navyPrimary
+                                : DriverColors.slateContainerHighest,
                             borderRadius: BorderRadius.circular(9999),
                           ),
                         ),
@@ -342,8 +320,10 @@ class _D03WalkthroughScreenState extends State<D03WalkthroughScreen> {
                     }),
                   ),
                   const SizedBox(height: DriverSpacing.lg),
-                  DriverPrimaryButton(
+                  DriverActionButton(
                     label: isLast ? 'Get Started' : 'Next',
+                    backgroundColor: DriverColors.secondaryAmber,
+                    foregroundColor: DriverColors.onSecondaryFixed,
                     onPressed: _next,
                   ),
                 ],

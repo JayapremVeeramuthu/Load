@@ -2,14 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../theme/driver_theme.dart';
+import '../fixtures/driver_auth_fixtures.dart';
 import '../widgets/driver_components.dart';
+import '../widgets/driver_theme.dart';
 
-/// D01 - Driver Splash Screen (copied from Stitch D01 design).
+/// D01 - Driver Splash Screen (Stitch ID: 6d81ede290b84a81914ce46ebca85cf4).
 class D01DriverSplashScreen extends StatefulWidget {
   const D01DriverSplashScreen({
     super.key,
-    this.appVersion = 'v1.0.0',
+    this.appVersion = DriverAuthFixtures.appVersion,
     this.onCompleted,
     this.autoAdvance = true,
     this.stepDuration = const Duration(milliseconds: 500),
@@ -27,11 +28,11 @@ class D01DriverSplashScreen extends StatefulWidget {
 class _D01DriverSplashScreenState extends State<D01DriverSplashScreen> {
   static const List<({int percent, String status})> _steps =
       <({int percent, String status})>[
-    (percent: 28, status: 'Syncing vehicle telemetry...'),
-    (percent: 64, status: 'Loading active route manifest...'),
-    (percent: 92, status: 'Verifying dispatch link...'),
-    (percent: 100, status: 'Ready for dispatch'),
-  ];
+        (percent: 28, status: 'Syncing vehicle telemetry...'),
+        (percent: 64, status: 'Loading active route manifest...'),
+        (percent: 92, status: 'Verifying dispatch link...'),
+        (percent: 100, status: 'Ready for dispatch'),
+      ];
 
   int _stepIndex = 0;
   Timer? _stepTimer;
@@ -54,15 +55,11 @@ class _D01DriverSplashScreenState extends State<D01DriverSplashScreen> {
         return;
       }
       if (_stepIndex < _steps.length - 1) {
-        setState(() {
-          _stepIndex++;
-        });
+        setState(() => _stepIndex++);
       } else {
         timer.cancel();
         _completeTimer = Timer(const Duration(milliseconds: 350), () {
-          if (mounted) {
-            widget.onCompleted?.call();
-          }
+          if (mounted) widget.onCompleted?.call();
         });
       }
     });
@@ -78,22 +75,23 @@ class _D01DriverSplashScreenState extends State<D01DriverSplashScreen> {
   @override
   Widget build(BuildContext context) {
     final current = _steps[_stepIndex];
-    final version = widget.appVersion;
 
     return DriverResponsiveScrollScaffold(
+      backgroundColor: DriverColors.slateSurface,
       padding: const EdgeInsets.symmetric(
         horizontal: DriverSpacing.md,
         vertical: DriverSpacing.xl,
       ),
-      builder: (context, constraints) {
+      builder: (context, _) {
         return Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
             const DriverStatusPill(
               label: 'Fleet Network Ready',
-              dotColor: DriverColors.secondaryContainer,
-              backgroundColor: DriverColors.surfaceContainerLow,
+              dotColor: DriverColors.secondaryAmber,
+              backgroundColor: DriverColors.slateContainerLow,
+              textColor: DriverColors.slateOnSurfaceVariant,
               showShadow: false,
             ),
             Padding(
@@ -106,13 +104,17 @@ class _D01DriverSplashScreenState extends State<D01DriverSplashScreen> {
                   Text(
                     'FreightGo Driver',
                     textAlign: TextAlign.center,
-                    style: DriverTypography.displayLgMobile,
+                    style: DriverTypography.displayLgMobile(
+                      color: DriverColors.slateOnSurface,
+                    ),
                   ),
                   const SizedBox(height: DriverSpacing.xs),
                   Text(
                     'High-Precision Fleet & Load Dispatch',
                     textAlign: TextAlign.center,
-                    style: DriverTypography.bodyMd,
+                    style: DriverTypography.bodyMd(
+                      color: DriverColors.slateOnSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -129,16 +131,20 @@ class _D01DriverSplashScreenState extends State<D01DriverSplashScreen> {
                           current.status,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: DriverTypography.labelSm,
+                          style: DriverTypography.labelSm(
+                            color: DriverColors.slateOnSurfaceVariant,
+                          ),
                         ),
                       ),
                       const SizedBox(width: DriverSpacing.sm),
                       Text(
                         '${current.percent}%',
-                        style: DriverTypography.labelSm.copyWith(
-                          color: DriverColors.primary,
-                          fontFeatures: DriverTypography.tabularFigures,
-                        ),
+                        style:
+                            DriverTypography.labelSm(
+                              color: DriverColors.navyPrimary,
+                            ).copyWith(
+                              fontFeatures: DriverTypography.tabularFigures,
+                            ),
                       ),
                     ],
                   ),
@@ -156,9 +162,9 @@ class _D01DriverSplashScreenState extends State<D01DriverSplashScreen> {
                         return LinearProgressIndicator(
                           value: value,
                           minHeight: 6,
-                          backgroundColor: DriverColors.surfaceContainerHighest,
+                          backgroundColor: DriverColors.slateContainerHighest,
                           valueColor: const AlwaysStoppedAnimation<Color>(
-                            DriverColors.primary,
+                            DriverColors.navyPrimary,
                           ),
                         );
                       },
@@ -166,8 +172,10 @@ class _D01DriverSplashScreenState extends State<D01DriverSplashScreen> {
                   ),
                   const SizedBox(height: DriverSpacing.sm),
                   Text(
-                    version,
-                    style: DriverTypography.labelSm,
+                    widget.appVersion,
+                    style: DriverTypography.labelSm(
+                      color: DriverColors.slateOnSurfaceVariant,
+                    ),
                   ),
                 ],
               ),

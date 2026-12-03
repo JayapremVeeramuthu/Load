@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 
-import '../services/driver_auth_service.dart';
-import '../theme/driver_theme.dart';
+import '../controllers/driver_auth_controller.dart';
+import '../fixtures/driver_auth_fixtures.dart';
+import '../models/driver_auth_models.dart';
 import '../widgets/driver_components.dart';
+import '../widgets/driver_theme.dart';
 
-/// D02 - Language Select Screen (copied from Stitch D02 layout using
-/// Executive Fleet & Logistics colors).
-class D02LanguageSelectScreen extends StatefulWidget {
+/// D02 - Language Select Screen (Stitch ID: 2120ee4a45be41bbbe2a8493b98e2560).
+class D02LanguageSelectScreen extends StatelessWidget {
   const D02LanguageSelectScreen({
     super.key,
     required this.controller,
     this.onContinue,
-    this.languages = DriverLanguageOption.supportedLanguages,
+    this.languages = DriverAuthFixtures.languages,
   });
 
   final DriverAuthController controller;
@@ -19,28 +20,14 @@ class D02LanguageSelectScreen extends StatefulWidget {
   final List<DriverLanguageOption> languages;
 
   @override
-  State<D02LanguageSelectScreen> createState() =>
-      _D02LanguageSelectScreenState();
-}
-
-class _D02LanguageSelectScreenState extends State<D02LanguageSelectScreen> {
-  Future<void> _handleContinue() async {
-    final ok = await widget.controller.confirmLanguage();
-    if (!mounted) return;
-    if (ok) {
-      widget.onContinue?.call();
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: widget.controller,
+      animation: controller,
       builder: (context, _) {
-        final selectedCode = widget.controller.selectedLanguageCode;
-        final errorMessage = widget.controller.errorMessage;
+        final selectedCode = controller.selectedLanguageCode;
 
         return DriverResponsiveScrollScaffold(
+          backgroundColor: DriverColors.slateSurface,
           padding: const EdgeInsets.fromLTRB(
             DriverSpacing.md,
             DriverSpacing.md,
@@ -63,7 +50,7 @@ class _D02LanguageSelectScreenState extends State<D02LanguageSelectScreen> {
                           decoration: BoxDecoration(
                             color: DriverColors.primaryFixed,
                             borderRadius: BorderRadius.circular(
-                              DriverSpacing.radiusXl,
+                              DriverSpacing.radiusCard,
                             ),
                           ),
                           child: const Icon(
@@ -78,9 +65,9 @@ class _D02LanguageSelectScreenState extends State<D02LanguageSelectScreen> {
                             'DRIVER APP',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: DriverTypography.labelSm.copyWith(
-                              letterSpacing: 0.8,
-                            ),
+                            style: DriverTypography.labelSm(
+                              color: DriverColors.slateOnSurfaceVariant,
+                            ).copyWith(letterSpacing: 0.8),
                           ),
                         ),
                       ],
@@ -88,16 +75,20 @@ class _D02LanguageSelectScreenState extends State<D02LanguageSelectScreen> {
                     const SizedBox(height: DriverSpacing.sm),
                     Text(
                       'Choose your language',
-                      style: DriverTypography.displayLgMobile,
+                      style: DriverTypography.displayLgMobile(
+                        color: DriverColors.slateOnSurface,
+                      ),
                     ),
                     const SizedBox(height: DriverSpacing.xs),
                     Text(
                       'Select your preferred language for routes, voice alerts, and dispatch updates.',
-                      style: DriverTypography.bodyMd,
+                      style: DriverTypography.bodyMd(
+                        color: DriverColors.slateOnSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: DriverSpacing.lg),
                     Column(
-                      children: widget.languages.map((lang) {
+                      children: languages.map((lang) {
                         final isSelected = lang.code == selectedCode;
                         return Padding(
                           padding: const EdgeInsets.only(
@@ -106,27 +97,20 @@ class _D02LanguageSelectScreenState extends State<D02LanguageSelectScreen> {
                           child: _LanguageOptionCard(
                             language: lang,
                             isSelected: isSelected,
-                            onTap: () => widget.controller.setLanguage(lang.code),
+                            onTap: () => controller.setLanguage(lang.code),
                           ),
                         );
                       }).toList(),
                     ),
-                    if (errorMessage != null) ...<Widget>[
-                      const SizedBox(height: DriverSpacing.sm),
-                      DriverErrorBanner(
-                        message: errorMessage,
-                        onDismiss: widget.controller.clearError,
-                      ),
-                    ],
                   ],
                 ),
                 Padding(
                   padding: const EdgeInsets.only(top: DriverSpacing.md),
-                  child: DriverPrimaryButton(
+                  child: DriverActionButton(
                     label: 'Continue',
-                    isLoading: widget.controller.isBusy,
-                    loadingLabel: 'Saving...',
-                    onPressed: _handleContinue,
+                    backgroundColor: DriverColors.secondaryAmber,
+                    foregroundColor: DriverColors.onSecondaryFixed,
+                    onPressed: onContinue,
                   ),
                 ),
               ],
@@ -154,15 +138,18 @@ class _LanguageOptionCard extends StatelessWidget {
     final cardColor = isSelected
         ? DriverColors.primaryContainer
         : DriverColors.surfaceContainerLowest;
-    final glyphBg =
-        isSelected ? DriverColors.primary : DriverColors.surfaceContainer;
-    final glyphColor =
-        isSelected ? DriverColors.onPrimary : DriverColors.onSurfaceVariant;
-    final titleColor =
-        isSelected ? DriverColors.onPrimary : DriverColors.onSurface;
+    final glyphBg = isSelected
+        ? DriverColors.primary
+        : DriverColors.slateContainer;
+    final glyphColor = isSelected
+        ? DriverColors.onPrimary
+        : DriverColors.slateOnSurfaceVariant;
+    final titleColor = isSelected
+        ? DriverColors.onPrimary
+        : DriverColors.slateOnSurface;
     final subtitleColor = isSelected
         ? DriverColors.onPrimaryContainer
-        : DriverColors.onSurfaceVariant;
+        : DriverColors.slateOnSurfaceVariant;
 
     return Semantics(
       selected: isSelected,
@@ -170,14 +157,14 @@ class _LanguageOptionCard extends StatelessWidget {
       label: '${language.nativeName} (${language.englishName})',
       child: Material(
         color: cardColor,
-        borderRadius: BorderRadius.circular(DriverSpacing.radiusXl),
+        borderRadius: BorderRadius.circular(DriverSpacing.radiusCard),
         elevation: isSelected ? 3 : 1,
         shadowColor: DriverColors.primary.withValues(
           alpha: isSelected ? 0.16 : 0.05,
         ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(DriverSpacing.radiusXl),
+          borderRadius: BorderRadius.circular(DriverSpacing.radiusCard),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 64),
             child: Padding(
@@ -193,15 +180,13 @@ class _LanguageOptionCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: glyphBg,
                       borderRadius: BorderRadius.circular(
-                        DriverSpacing.radiusLg,
+                        DriverSpacing.radiusXl,
                       ),
                     ),
                     child: Center(
                       child: Text(
                         language.glyph,
-                        style: DriverTypography.headlineSm.copyWith(
-                          color: glyphColor,
-                        ),
+                        style: DriverTypography.headlineSm(color: glyphColor),
                       ),
                     ),
                   ),
@@ -215,17 +200,13 @@ class _LanguageOptionCard extends StatelessWidget {
                           language.nativeName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: DriverTypography.headlineSm.copyWith(
-                            color: titleColor,
-                          ),
+                          style: DriverTypography.headlineSm(color: titleColor),
                         ),
                         Text(
                           language.englishName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: DriverTypography.labelMd.copyWith(
-                            color: subtitleColor,
-                          ),
+                          style: DriverTypography.labelMd(color: subtitleColor),
                         ),
                       ],
                     ),
@@ -236,8 +217,8 @@ class _LanguageOptionCard extends StatelessWidget {
                     height: 28,
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? DriverColors.secondaryContainer
-                          : DriverColors.surfaceContainerHigh,
+                          ? DriverColors.secondaryAmber
+                          : DriverColors.slateContainerHigh,
                       shape: BoxShape.circle,
                     ),
                     child: isSelected

@@ -2,11 +2,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../services/driver_auth_service.dart';
-import '../theme/driver_theme.dart';
+import '../controllers/driver_auth_controller.dart';
+import '../fixtures/driver_auth_fixtures.dart';
 import '../widgets/driver_components.dart';
+import '../widgets/driver_theme.dart';
 
-/// D04 - Driver Phone Number Login Screen (copied from Stitch D04 design).
+/// D04 - Phone Number Login Screen (Stitch ID: 17407c6245bf49bda797f73dc078e0d3).
 class D04PhoneNumberScreen extends StatefulWidget {
   const D04PhoneNumberScreen({
     super.key,
@@ -30,25 +31,25 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
   @override
   void initState() {
     super.initState();
-    _phoneController = TextEditingController(text: widget.controller.phoneNumber);
+    _phoneController = TextEditingController(
+      text: widget.controller.phoneNumber,
+    );
     _phoneFocusNode = FocusNode();
     _termsRecognizer = TapGestureRecognizer()
       ..onTap = () => _showInfoSheet(
-            title: 'Terms of Service',
-            body:
-                'FreightGo Driver Portal access is restricted to registered fleet '
-                'partners and authorized commercial drivers. By signing in, you '
-                'agree to follow dispatch manifest rules, safety checklists, '
-                'and live route tracking policies.',
-          );
+        title: 'Terms of Service',
+        body:
+            'FreightGo Driver Portal access is reserved for registered fleet '
+            'partners and commercial drivers. By continuing, you agree to '
+            'follow route manifest guidelines and safety checks.',
+      );
     _privacyRecognizer = TapGestureRecognizer()
       ..onTap = () => _showInfoSheet(
-            title: 'Privacy Policy',
-            body:
-                'Your mobile number, trip telemetry, and verification details '
-                'are used strictly for driver authentication, active load '
-                'dispatch, and payout settlement.',
-          );
+        title: 'Privacy Policy',
+        body:
+            'Your mobile number and verification details are used for '
+            'driver sign-in, dispatch manifest access, and trip alerts.',
+      );
   }
 
   @override
@@ -62,11 +63,9 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
 
   Future<void> _handleSendOtp() async {
     FocusScope.of(context).unfocus();
-    final ok = await widget.controller.requestOtp();
+    final ok = await widget.controller.sendOtp();
     if (!mounted) return;
-    if (ok) {
-      widget.onOtpSent?.call();
-    }
+    if (ok) widget.onOtpSent?.call();
   }
 
   void _showCountryPicker() {
@@ -75,12 +74,12 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
       backgroundColor: DriverColors.surfaceContainerLowest,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
-          top: Radius.circular(DriverSpacing.radiusXl),
+          top: Radius.circular(DriverSpacing.radiusCard),
         ),
       ),
       builder: (context) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(DriverSpacing.md),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -88,34 +87,39 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
               children: <Widget>[
                 Text(
                   'Select Country Code',
-                  style: DriverTypography.headlineSm,
+                  style: DriverTypography.headlineSm(),
                 ),
                 const SizedBox(height: DriverSpacing.sm),
-                ...DriverCountryCode.presets.map((country) {
+                ...DriverAuthFixtures.countryCodes.map((country) {
                   final selected =
-                      country.dialCode == widget.controller.selectedCountry.dialCode;
+                      country.dialCode ==
+                      widget.controller.selectedCountry.dialCode;
                   return ListTile(
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(DriverSpacing.radiusLg),
+                      borderRadius: BorderRadius.circular(
+                        DriverSpacing.radiusXl,
+                      ),
                     ),
                     selected: selected,
-                    selectedTileColor: DriverColors.primaryFixed.withValues(alpha: 0.4),
+                    selectedTileColor: DriverColors.primaryFixed.withValues(
+                      alpha: 0.5,
+                    ),
                     leading: Text(
                       country.dialCode,
-                      style: DriverTypography.headlineSm.copyWith(
-                        color: DriverColors.primary,
+                      style: DriverTypography.headlineSm(
+                        color: DriverColors.primaryContainer,
                       ),
                     ),
                     title: Text(
                       country.countryName,
-                      style: DriverTypography.bodyMd.copyWith(
+                      style: DriverTypography.bodyMd(
                         color: DriverColors.onSurface,
                       ),
                     ),
                     trailing: selected
                         ? const Icon(
                             Icons.check_circle_rounded,
-                            color: DriverColors.primary,
+                            color: DriverColors.primaryContainer,
                           )
                         : null,
                     onTap: () {
@@ -142,22 +146,22 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
       backgroundColor: DriverColors.surfaceContainerLowest,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
-          top: Radius.circular(DriverSpacing.radiusXl),
+          top: Radius.circular(DriverSpacing.radiusCard),
         ),
       ),
       builder: (context) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(DriverSpacing.lg),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(title, style: DriverTypography.headlineMd),
+                Text(title, style: DriverTypography.headlineMd()),
                 const SizedBox(height: DriverSpacing.sm),
-                Text(body, style: DriverTypography.bodyMd),
+                Text(body, style: DriverTypography.bodyMd()),
                 const SizedBox(height: DriverSpacing.lg),
-                DriverPrimaryButton(
+                DriverActionButton(
                   label: 'Close',
                   trailingIcon: null,
                   onPressed: () => Navigator.of(context).pop(),
@@ -179,9 +183,11 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
         final digits = widget.controller.phoneNumber;
         final isPhoneValid = digits.length == country.expectedLength;
         final isChecked = widget.controller.acceptedTerms;
-        final canSubmit = isPhoneValid && isChecked && !widget.controller.isBusy;
+        final canSubmit =
+            isPhoneValid && isChecked && !widget.controller.isBusy;
 
         return DriverResponsiveScrollScaffold(
+          backgroundColor: DriverColors.surface,
           padding: const EdgeInsets.symmetric(
             horizontal: DriverSpacing.md,
             vertical: DriverSpacing.md,
@@ -190,14 +196,18 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                // Top Header Bar
+                // Top Bar
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: <Widget>[
-                    const Flexible(
+                    Flexible(
                       child: DriverStatusPill(
                         label: 'Fleet Driver Portal',
-                        dotColor: DriverColors.onTertiaryContainer,
+                        dotColor: DriverColors.primaryContainer,
+                        textColor: DriverColors.primaryContainer,
+                        borderColor: DriverColors.outlineVariant.withValues(
+                          alpha: 0.30,
+                        ),
                       ),
                     ),
                     const SizedBox(width: DriverSpacing.sm),
@@ -209,9 +219,8 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                           title: 'Driver Login Help',
                           body:
                               'Enter your ${country.expectedLength}-digit registered '
-                              'mobile number to receive a 6-digit SMS OTP. If your '
-                              'number is not yet registered, contact your fleet '
-                              'dispatcher.',
+                              'mobile number to receive a 6-digit SMS OTP. Contact '
+                              'your fleet coordinator if your number is unassigned.',
                         ),
                         borderRadius: BorderRadius.circular(9999),
                         child: ConstrainedBox(
@@ -232,7 +241,7 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                                 const SizedBox(width: 6),
                                 Text(
                                   'Help',
-                                  style: DriverTypography.labelMd.copyWith(
+                                  style: DriverTypography.labelMd(
                                     color: DriverColors.onSurfaceVariant,
                                   ),
                                 ),
@@ -246,9 +255,9 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                 ),
                 const SizedBox(height: DriverSpacing.lg),
 
-                // Hero Dispatch Banner
+                // Purple Hero Dispatch Banner (exact Stitch D04_1740)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(DriverSpacing.radiusXl),
+                  borderRadius: BorderRadius.circular(DriverSpacing.radiusCard),
                   child: Container(
                     height: 144,
                     width: double.infinity,
@@ -258,7 +267,10 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                       children: <Widget>[
                         const Opacity(
                           opacity: 0.85,
-                          child: DriverFleetHeroArtwork(isBanner: true),
+                          child: DriverStitchNetworkArtwork(
+                            imageUrl: DriverAuthFixtures.d04BannerImageUrl,
+                            isBanner: true,
+                          ),
                         ),
                         DecoratedBox(
                           decoration: BoxDecoration(
@@ -266,8 +278,8 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                               begin: Alignment.bottomCenter,
                               end: Alignment.topCenter,
                               colors: <Color>[
-                                DriverColors.primary.withValues(alpha: 0.92),
-                                DriverColors.primary.withValues(alpha: 0.42),
+                                DriverColors.primary.withValues(alpha: 0.95),
+                                DriverColors.primary.withValues(alpha: 0.50),
                                 Colors.transparent,
                               ],
                             ),
@@ -283,37 +295,41 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                                   width: 36,
                                   height: 36,
                                   decoration: BoxDecoration(
-                                    color: DriverColors.secondaryContainer,
+                                    color: DriverColors.primaryContainer,
                                     borderRadius: BorderRadius.circular(
-                                      DriverSpacing.radiusLg,
+                                      DriverSpacing.radiusXl,
+                                    ),
+                                    border: Border.all(
+                                      color: DriverColors.primaryFixedDim
+                                          .withValues(alpha: 0.30),
                                     ),
                                   ),
                                   child: const Icon(
                                     Icons.local_shipping_rounded,
                                     size: 20,
-                                    color: DriverColors.onSecondaryFixed,
+                                    color: DriverColors.onPrimary,
                                   ),
                                 ),
                                 const SizedBox(width: DriverSpacing.sm),
                                 Expanded(
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: <Widget>[
                                       Text(
                                         'READY FOR DISPATCH',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: DriverTypography.labelSm.copyWith(
-                                          color: DriverColors.primaryFixed,
-                                        ),
+                                        style: DriverTypography.labelSm(
+                                          color: DriverColors.primaryFixedDim,
+                                        ).copyWith(letterSpacing: 0.8),
                                       ),
                                       Text(
                                         'Sign in to view your manifest',
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: DriverTypography.headlineSm
-                                            .copyWith(
+                                        style: DriverTypography.headlineSm(
                                           color: DriverColors.onPrimary,
                                         ),
                                       ),
@@ -333,25 +349,32 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                 // Headline
                 Text(
                   'Enter your mobile number',
-                  style: DriverTypography.displayLgMobile,
+                  style: DriverTypography.displayLgMobile(),
                 ),
                 const SizedBox(height: DriverSpacing.sm),
                 Text(
                   'We will send a 6-digit OTP to verify your account',
-                  style: DriverTypography.bodyMd,
+                  style: DriverTypography.bodyMd(),
                 ),
                 const SizedBox(height: DriverSpacing.lg),
 
-                // Phone Number Input Card
+                // Input Card
                 Container(
                   padding: const EdgeInsets.all(DriverSpacing.md),
                   decoration: BoxDecoration(
                     color: DriverColors.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(DriverSpacing.radiusXl),
+                    borderRadius: BorderRadius.circular(
+                      DriverSpacing.radiusCard,
+                    ),
+                    border: Border.all(
+                      color: DriverColors.outlineVariant.withValues(
+                        alpha: 0.30,
+                      ),
+                    ),
                     boxShadow: <BoxShadow>[
                       BoxShadow(
-                        color: DriverColors.primary.withValues(alpha: 0.05),
-                        blurRadius: 8,
+                        color: DriverColors.onSurface.withValues(alpha: 0.04),
+                        blurRadius: 6,
                         offset: const Offset(0, 2),
                       ),
                     ],
@@ -366,7 +389,7 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                               'Mobile Number',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: DriverTypography.labelMd.copyWith(
+                              style: DriverTypography.labelMd(
                                 color: DriverColors.onSurface,
                               ),
                             ),
@@ -374,7 +397,7 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                           const SizedBox(width: DriverSpacing.sm),
                           Text(
                             '${digits.length} / ${country.expectedLength}',
-                            style: DriverTypography.labelSm.copyWith(
+                            style: DriverTypography.labelSm().copyWith(
                               fontFeatures: DriverTypography.tabularFigures,
                             ),
                           ),
@@ -382,17 +405,16 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                       ),
                       const SizedBox(height: DriverSpacing.md),
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: <Widget>[
                           Material(
                             color: DriverColors.surfaceContainerLow,
                             borderRadius: BorderRadius.circular(
-                              DriverSpacing.radiusLg,
+                              DriverSpacing.radiusXl,
                             ),
                             child: InkWell(
                               onTap: _showCountryPicker,
                               borderRadius: BorderRadius.circular(
-                                DriverSpacing.radiusLg,
+                                DriverSpacing.radiusXl,
                               ),
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
@@ -407,16 +429,15 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                                     children: <Widget>[
                                       Text(
                                         country.dialCode,
-                                        style: DriverTypography.headlineSm
-                                            .copyWith(
-                                          color: DriverColors.primary,
-                                        ),
+                                        style: DriverTypography.headlineSm(
+                                          color: DriverColors.primaryContainer,
+                                        ).copyWith(fontWeight: FontWeight.w700),
                                       ),
                                       const SizedBox(width: DriverSpacing.xs),
                                       const Icon(
                                         Icons.expand_more_rounded,
                                         size: 20,
-                                        color: DriverColors.onSurfaceVariant,
+                                        color: DriverColors.primaryContainer,
                                       ),
                                     ],
                                   ),
@@ -446,14 +467,16 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                                 onSubmitted: (_) {
                                   if (canSubmit) _handleSendOtp();
                                 },
-                                style: DriverTypography.headlineSm.copyWith(
-                                  color: DriverColors.onSurface,
-                                  fontFeatures: DriverTypography.tabularFigures,
-                                ),
+                                style:
+                                    DriverTypography.headlineSm(
+                                      color: DriverColors.onSurface,
+                                    ).copyWith(
+                                      fontFeatures:
+                                          DriverTypography.tabularFigures,
+                                    ),
                                 decoration: InputDecoration(
                                   hintText: '98765 43210',
-                                  hintStyle:
-                                      DriverTypography.headlineSm.copyWith(
+                                  hintStyle: DriverTypography.headlineSm(
                                     color: DriverColors.outline,
                                   ),
                                   filled: true,
@@ -464,13 +487,13 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                                   ),
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(
-                                      DriverSpacing.radiusLg,
+                                      DriverSpacing.radiusXl,
                                     ),
                                     borderSide: BorderSide.none,
                                   ),
                                   focusedBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(
-                                      DriverSpacing.radiusLg,
+                                      DriverSpacing.radiusXl,
                                     ),
                                     borderSide: const BorderSide(
                                       color: DriverColors.primaryContainer,
@@ -482,7 +505,7 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                                     opacity: isPhoneValid ? 1.0 : 0.0,
                                     child: const Icon(
                                       Icons.check_circle_rounded,
-                                      color: DriverColors.onTertiaryContainer,
+                                      color: DriverColors.primaryContainer,
                                     ),
                                   ),
                                 ),
@@ -499,10 +522,15 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: DriverColors.surfaceContainerLow.withValues(
-                            alpha: 0.7,
+                            alpha: 0.80,
                           ),
                           borderRadius: BorderRadius.circular(
-                            DriverSpacing.radiusLg,
+                            DriverSpacing.radiusXl,
+                          ),
+                          border: Border.all(
+                            color: DriverColors.outlineVariant.withValues(
+                              alpha: 0.20,
+                            ),
                           ),
                         ),
                         child: Row(
@@ -510,13 +538,13 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                             const Icon(
                               Icons.verified_user_outlined,
                               size: 18,
-                              color: DriverColors.surfaceTint,
+                              color: DriverColors.primaryContainer,
                             ),
                             const SizedBox(width: DriverSpacing.sm),
                             Expanded(
                               child: Text(
                                 'Registered driver number required for route access',
-                                style: DriverTypography.labelSm,
+                                style: DriverTypography.labelSm(),
                               ),
                             ),
                           ],
@@ -527,11 +555,10 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                 ),
                 const SizedBox(height: DriverSpacing.md),
 
-                // Terms & Privacy Checkbox Row
+                // Terms Checkbox
                 InkWell(
-                  key: const Key('driver_terms_checkbox'),
                   onTap: () => widget.controller.setAcceptedTerms(!isChecked),
-                  borderRadius: BorderRadius.circular(DriverSpacing.radiusXl),
+                  borderRadius: BorderRadius.circular(DriverSpacing.radiusCard),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
                       minHeight: DriverSpacing.minTouchHeight,
@@ -544,6 +571,7 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           SizedBox(
+                            key: const Key('driver_terms_checkbox'),
                             width: 48,
                             height: 48,
                             child: Center(
@@ -553,10 +581,10 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                                 height: 24,
                                 decoration: BoxDecoration(
                                   color: isChecked
-                                      ? DriverColors.primary
+                                      ? DriverColors.primaryContainer
                                       : DriverColors.surfaceContainerHigh,
                                   borderRadius: BorderRadius.circular(
-                                    DriverSpacing.radiusLg,
+                                    DriverSpacing.radiusXl,
                                   ),
                                 ),
                                 child: isChecked
@@ -576,28 +604,38 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                               child: Text.rich(
                                 TextSpan(
                                   text: 'I agree to the ',
-                                  style: DriverTypography.bodyMd,
+                                  style: DriverTypography.bodyMd(),
                                   children: <InlineSpan>[
                                     TextSpan(
                                       text: 'Terms of Service',
                                       recognizer: _termsRecognizer,
-                                      style: DriverTypography.labelLg.copyWith(
-                                        color: DriverColors.primary,
-                                        decoration: TextDecoration.underline,
-                                        decorationColor: DriverColors.primary
-                                            .withValues(alpha: 0.35),
-                                      ),
+                                      style:
+                                          DriverTypography.labelLg(
+                                            color:
+                                                DriverColors.primaryContainer,
+                                          ).copyWith(
+                                            decoration:
+                                                TextDecoration.underline,
+                                            decorationColor: DriverColors
+                                                .primaryContainer
+                                                .withValues(alpha: 0.35),
+                                          ),
                                     ),
                                     const TextSpan(text: ' and '),
                                     TextSpan(
                                       text: 'Privacy Policy',
                                       recognizer: _privacyRecognizer,
-                                      style: DriverTypography.labelLg.copyWith(
-                                        color: DriverColors.primary,
-                                        decoration: TextDecoration.underline,
-                                        decorationColor: DriverColors.primary
-                                            .withValues(alpha: 0.35),
-                                      ),
+                                      style:
+                                          DriverTypography.labelLg(
+                                            color:
+                                                DriverColors.primaryContainer,
+                                          ).copyWith(
+                                            decoration:
+                                                TextDecoration.underline,
+                                            decorationColor: DriverColors
+                                                .primaryContainer
+                                                .withValues(alpha: 0.35),
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -620,12 +658,15 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
 
                 const SizedBox(height: DriverSpacing.md),
 
-                // Send OTP Primary Button
-                DriverPrimaryButton(
+                // Purple Send OTP CTA (exact Stitch D04_1740)
+                DriverActionButton(
                   key: const Key('driver_send_otp_btn'),
                   label: 'Send OTP',
+                  backgroundColor: DriverColors.primaryContainer,
+                  foregroundColor: DriverColors.onPrimary,
                   isLoading: widget.controller.isBusy,
                   loadingLabel: 'Sending OTP...',
+                  disabledOpacity: 0.4,
                   onPressed: canSubmit ? _handleSendOtp : null,
                 ),
                 const SizedBox(height: DriverSpacing.sm),
@@ -634,7 +675,9 @@ class _D04PhoneNumberScreenState extends State<D04PhoneNumberScreen> {
                   child: Text(
                     widget.controller.statusMessage ?? '',
                     textAlign: TextAlign.center,
-                    style: DriverTypography.labelSm,
+                    style: DriverTypography.labelSm(
+                      color: DriverColors.primaryContainer,
+                    ),
                   ),
                 ),
               ],
