@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../services/driver_auth_service.dart';
-import '../theme/driver_theme.dart';
+import '../controllers/driver_auth_controller.dart';
+import '../fixtures/driver_auth_fixtures.dart';
 import '../widgets/driver_components.dart';
+import '../widgets/driver_theme.dart';
 
-/// D05 - Driver OTP Verify Screen (copied from Stitch D05 design).
+/// D05 - OTP Verify Screen (Stitch ID: 61f0bc89bef1453bb729525d3d784996).
 class D05OtpVerifyScreen extends StatefulWidget {
   const D05OtpVerifyScreen({
     super.key,
@@ -32,7 +33,7 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
   late final List<TextEditingController> _digitControllers;
   late final List<FocusNode> _focusNodes;
   Timer? _countdownTimer;
-  int _secondsRemaining = 24;
+  int _secondsRemaining = DriverAuthFixtures.defaultResendSeconds;
   bool _verifiedBadge = false;
 
   @override
@@ -44,11 +45,10 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
     );
     _focusNodes = List<FocusNode>.generate(
       _otpLength,
-      (index) => FocusNode(
-        onKeyEvent: (_, event) => _handleKeyEvent(index, event),
-      ),
+      (index) =>
+          FocusNode(onKeyEvent: (_, event) => _handleKeyEvent(index, event)),
     );
-    _startTimer(widget.controller.resendAfterSeconds);
+    _startTimer(DriverAuthFixtures.defaultResendSeconds);
   }
 
   @override
@@ -65,9 +65,7 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
 
   void _startTimer(int initialSeconds) {
     _countdownTimer?.cancel();
-    setState(() {
-      _secondsRemaining = initialSeconds;
-    });
+    setState(() => _secondsRemaining = initialSeconds);
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
         timer.cancel();
@@ -75,13 +73,9 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
       }
       if (_secondsRemaining <= 1) {
         timer.cancel();
-        setState(() {
-          _secondsRemaining = 0;
-        });
+        setState(() => _secondsRemaining = 0);
       } else {
-        setState(() {
-          _secondsRemaining--;
-        });
+        setState(() => _secondsRemaining--);
       }
     });
   }
@@ -102,20 +96,21 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
   void _onDigitChanged(int index, String raw) {
     final digits = raw.replaceAll(RegExp(r'\D'), '');
     if (digits.length > 2) {
-      // Handle pasted OTP code across all boxes.
       for (int i = 0; i < _otpLength; i++) {
         _digitControllers[i].text = i < digits.length ? digits[i] : '';
       }
-      final nextIndex =
-          digits.length >= _otpLength ? _otpLength - 1 : digits.length;
+      final nextIndex = digits.length >= _otpLength
+          ? _otpLength - 1
+          : digits.length;
       _focusNodes[nextIndex].requestFocus();
       widget.controller.clearError();
       setState(() {});
       return;
     }
 
-    final singleDigit =
-        digits.isEmpty ? '' : digits.substring(digits.length - 1);
+    final singleDigit = digits.isEmpty
+        ? ''
+        : digits.substring(digits.length - 1);
     _digitControllers[index].text = singleDigit;
     _digitControllers[index].selection = TextSelection.collapsed(
       offset: singleDigit.length,
@@ -128,8 +123,7 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
     setState(() {});
   }
 
-  String get _currentOtp =>
-      _digitControllers.map((c) => c.text.trim()).join();
+  String get _currentOtp => _digitControllers.map((c) => c.text.trim()).join();
 
   String get _formattedCountdown {
     final secs = _secondsRemaining.clamp(0, 59);
@@ -140,9 +134,7 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
   Future<void> _handleResend() async {
     final ok = await widget.controller.resendOtp();
     if (!mounted) return;
-    if (ok) {
-      _startTimer(widget.controller.resendAfterSeconds);
-    }
+    if (ok) _startTimer(DriverAuthFixtures.defaultResendSeconds);
   }
 
   Future<void> _handleVerify() async {
@@ -150,9 +142,7 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
     final ok = await widget.controller.verifyOtp(_currentOtp);
     if (!mounted) return;
     if (ok) {
-      setState(() {
-        _verifiedBadge = true;
-      });
+      setState(() => _verifiedBadge = true);
       widget.onVerified?.call();
     }
   }
@@ -167,6 +157,7 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
             : widget.controller.formattedPhoneDisplay;
 
         return DriverResponsiveScrollScaffold(
+          backgroundColor: DriverColors.surface,
           padding: const EdgeInsets.fromLTRB(
             DriverSpacing.md,
             DriverSpacing.sm,
@@ -192,10 +183,10 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                           Material(
                             color: DriverColors.surfaceContainerLowest,
                             borderRadius: BorderRadius.circular(
-                              DriverSpacing.radiusXl,
+                              DriverSpacing.radiusCard,
                             ),
                             elevation: 1,
-                            shadowColor: DriverColors.primary.withValues(
+                            shadowColor: DriverColors.onSurface.withValues(
                               alpha: 0.06,
                             ),
                             child: InkWell(
@@ -204,7 +195,7 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                                   widget.onBack ??
                                   () => Navigator.of(context).maybePop(),
                               borderRadius: BorderRadius.circular(
-                                DriverSpacing.radiusXl,
+                                DriverSpacing.radiusCard,
                               ),
                               child: const SizedBox(
                                 width: 48,
@@ -220,7 +211,7 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                           const Flexible(
                             child: DriverStatusPill(
                               label: 'Driver Portal',
-                              dotColor: DriverColors.onTertiaryContainer,
+                              dotColor: DriverColors.emerald,
                             ),
                           ),
                         ],
@@ -228,18 +219,21 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                     ),
                     const SizedBox(height: DriverSpacing.md),
 
-                    // Secure Login Header Card
+                    // Secure Login Header Card (exact Stitch D05_61f0)
                     Container(
                       padding: const EdgeInsets.all(DriverSpacing.lg),
                       decoration: BoxDecoration(
                         color: DriverColors.surfaceContainerLowest,
                         borderRadius: BorderRadius.circular(
-                          DriverSpacing.radiusXl,
+                          DriverSpacing.radiusCard,
                         ),
+                        border: Border.all(color: DriverColors.borderSubtle),
                         boxShadow: <BoxShadow>[
                           BoxShadow(
-                            color: DriverColors.primary.withValues(alpha: 0.05),
-                            blurRadius: 8,
+                            color: DriverColors.onSurface.withValues(
+                              alpha: 0.04,
+                            ),
+                            blurRadius: 6,
                             offset: const Offset(0, 2),
                           ),
                         ],
@@ -253,18 +247,18 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                                 width: 48,
                                 height: 48,
                                 decoration: BoxDecoration(
-                                  color: DriverColors.primaryFixed,
+                                  color: DriverColors.primaryContainer,
                                   borderRadius: BorderRadius.circular(
-                                    DriverSpacing.radiusXl,
+                                    DriverSpacing.radiusCard,
                                   ),
                                 ),
                                 child: const Icon(
                                   Icons.verified_user_rounded,
                                   size: 24,
-                                  color: DriverColors.onPrimaryFixed,
+                                  color: DriverColors.onPrimary,
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,13 +267,13 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                                       'SECURE LOGIN',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: DriverTypography.labelSm.copyWith(
-                                        color: DriverColors.surfaceTint,
-                                      ),
+                                      style: DriverTypography.labelSm(
+                                        color: DriverColors.primaryContainer,
+                                      ).copyWith(letterSpacing: 0.8),
                                     ),
                                     Text(
                                       'Verify your number',
-                                      style: DriverTypography.headlineLg,
+                                      style: DriverTypography.headlineLg(),
                                     ),
                                   ],
                                 ),
@@ -290,12 +284,11 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                           Text.rich(
                             TextSpan(
                               text: 'Enter 6-digit OTP sent to ',
-                              style: DriverTypography.bodyMd,
+                              style: DriverTypography.bodyMd(),
                               children: <InlineSpan>[
                                 TextSpan(
                                   text: phoneText,
-                                  style: DriverTypography.labelLg.copyWith(
-                                    color: DriverColors.onSurface,
+                                  style: DriverTypography.labelLg().copyWith(
                                     fontFeatures:
                                         DriverTypography.tabularFigures,
                                   ),
@@ -311,7 +304,7 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                                 widget.onBack ??
                                 () => Navigator.of(context).maybePop(),
                             borderRadius: BorderRadius.circular(
-                              DriverSpacing.radiusLg,
+                              DriverSpacing.radiusXl,
                             ),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
@@ -324,13 +317,17 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                                   const Icon(
                                     Icons.edit_rounded,
                                     size: 16,
-                                    color: DriverColors.surfaceTint,
+                                    color: DriverColors.primaryContainer,
                                   ),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    'Edit number',
-                                    style: DriverTypography.labelMd.copyWith(
-                                      color: DriverColors.surfaceTint,
+                                  Flexible(
+                                    child: Text(
+                                      'Edit number',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: DriverTypography.labelMd(
+                                        color: DriverColors.primaryContainer,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -348,12 +345,15 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                       decoration: BoxDecoration(
                         color: DriverColors.surfaceContainerLowest,
                         borderRadius: BorderRadius.circular(
-                          DriverSpacing.radiusXl,
+                          DriverSpacing.radiusCard,
                         ),
+                        border: Border.all(color: DriverColors.borderSubtle),
                         boxShadow: <BoxShadow>[
                           BoxShadow(
-                            color: DriverColors.primary.withValues(alpha: 0.05),
-                            blurRadius: 8,
+                            color: DriverColors.onSurface.withValues(
+                              alpha: 0.04,
+                            ),
+                            blurRadius: 6,
                             offset: const Offset(0, 2),
                           ),
                         ],
@@ -363,11 +363,13 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                         children: <Widget>[
                           Text(
                             'One-Time Password',
-                            style: DriverTypography.labelMd,
+                            style: DriverTypography.labelMd(),
                           ),
                           const SizedBox(height: DriverSpacing.md),
                           Row(
-                            children: List<Widget>.generate(_otpLength, (index) {
+                            children: List<Widget>.generate(_otpLength, (
+                              index,
+                            ) {
                               final isLast = index == _otpLength - 1;
                               return Expanded(
                                 child: Padding(
@@ -399,24 +401,29 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                                     const Icon(
                                       Icons.schedule_rounded,
                                       size: 18,
-                                      color: DriverColors.surfaceTint,
+                                      color: DriverColors.primaryContainer,
                                     ),
                                     const SizedBox(width: 8),
-                                    Text.rich(
-                                      TextSpan(
-                                        text: 'Resend OTP in ',
-                                        style: DriverTypography.labelMd,
-                                        children: <InlineSpan>[
-                                          TextSpan(
-                                            text: _formattedCountdown,
-                                            style: DriverTypography.labelMd
-                                                .copyWith(
-                                              color: DriverColors.onSurface,
-                                              fontFeatures: DriverTypography
-                                                  .tabularFigures,
+                                    Flexible(
+                                      child: Text.rich(
+                                        TextSpan(
+                                          text: 'Resend OTP in ',
+                                          style: DriverTypography.labelMd(),
+                                          children: <InlineSpan>[
+                                            TextSpan(
+                                              text: _formattedCountdown,
+                                              style:
+                                                  DriverTypography.labelMd(
+                                                    color:
+                                                        DriverColors.onSurface,
+                                                  ).copyWith(
+                                                    fontFeatures:
+                                                        DriverTypography
+                                                            .tabularFigures,
+                                                  ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -425,7 +432,7 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                                 Material(
                                   color: DriverColors.primaryFixed,
                                   borderRadius: BorderRadius.circular(
-                                    DriverSpacing.radiusLg,
+                                    DriverSpacing.radiusXl,
                                   ),
                                   child: InkWell(
                                     key: const Key('driver_resend_otp_btn'),
@@ -433,7 +440,7 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                                         ? null
                                         : _handleResend,
                                     borderRadius: BorderRadius.circular(
-                                      DriverSpacing.radiusLg,
+                                      DriverSpacing.radiusXl,
                                     ),
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
@@ -446,15 +453,17 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                                           const Icon(
                                             Icons.refresh_rounded,
                                             size: 16,
-                                            color: DriverColors.onPrimaryFixed,
+                                            color: DriverColors.primary,
                                           ),
                                           const SizedBox(width: 6),
-                                          Text(
-                                            'Resend OTP',
-                                            style: DriverTypography.labelMd
-                                                .copyWith(
-                                              color:
-                                                  DriverColors.onPrimaryFixed,
+                                          Flexible(
+                                            child: Text(
+                                              'Resend OTP',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: DriverTypography.labelMd(
+                                                color: DriverColors.primary,
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -469,27 +478,28 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                     ),
                     const SizedBox(height: DriverSpacing.lg),
 
-                    // SMS Auto-Read Info Banner
+                    // SMS Banner
                     Container(
                       padding: const EdgeInsets.all(DriverSpacing.md),
                       decoration: BoxDecoration(
                         color: DriverColors.surfaceContainerLow,
                         borderRadius: BorderRadius.circular(
-                          DriverSpacing.radiusXl,
+                          DriverSpacing.radiusCard,
                         ),
+                        border: Border.all(color: DriverColors.borderSubtle),
                       ),
                       child: Row(
                         children: <Widget>[
                           const Icon(
                             Icons.sms_outlined,
                             size: 20,
-                            color: DriverColors.surfaceTint,
+                            color: DriverColors.primaryContainer,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               'Auto-reading SMS for faster cab dispatch. Keep this screen open.',
-                              style: DriverTypography.bodyMd,
+                              style: DriverTypography.bodyMd(),
                             ),
                           ),
                         ],
@@ -507,9 +517,11 @@ class _D05OtpVerifyScreenState extends State<D05OtpVerifyScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.only(top: DriverSpacing.xl),
-                  child: DriverPrimaryButton(
+                  child: DriverActionButton(
                     key: const Key('driver_verify_otp_btn'),
                     label: _verifiedBadge ? 'Verified' : 'Verify & Continue',
+                    backgroundColor: DriverColors.primaryContainer,
+                    foregroundColor: DriverColors.onPrimary,
                     trailingIcon: _verifiedBadge
                         ? Icons.check_circle_rounded
                         : Icons.arrow_forward_rounded,
@@ -578,24 +590,21 @@ class _OtpDigitBoxState extends State<_OtpDigitBox> {
           FilteringTextInputFormatter.digitsOnly,
         ],
         onChanged: widget.onChanged,
-        style: DriverTypography.headlineMd.copyWith(
-          color: hasFocus
-              ? DriverColors.onPrimaryFixed
-              : DriverColors.onSurface,
-          fontFeatures: DriverTypography.tabularFigures,
-        ),
+        style: DriverTypography.headlineMd(
+          color: DriverColors.onSurface,
+        ).copyWith(fontFeatures: DriverTypography.tabularFigures),
         decoration: InputDecoration(
           filled: true,
           fillColor: hasFocus
-              ? DriverColors.primaryFixed
+              ? DriverColors.surfaceContainerLowest
               : DriverColors.surfaceContainerLow,
           contentPadding: const EdgeInsets.symmetric(vertical: 14),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(DriverSpacing.radiusLg),
+            borderRadius: BorderRadius.circular(DriverSpacing.radiusXl),
             borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(DriverSpacing.radiusLg),
+            borderRadius: BorderRadius.circular(DriverSpacing.radiusXl),
             borderSide: const BorderSide(
               color: DriverColors.primaryContainer,
               width: 2,
